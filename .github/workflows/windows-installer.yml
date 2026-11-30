@@ -1,1 +1,37 @@
+name: Build Windows Installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install FFmpeg and NSIS
+        shell: pwsh
+        run: |
+          choco install ffmpeg nsis -y --no-progress
+          $env:Path += ';C:\ProgramData\chocolatey\bin'
+          ffmpeg -version
+          & 'C:\Program Files (x86)\NSIS\makensis.exe' /VERSION
+      - name: Build portable app and installer
+        shell: cmd
+        run: |
+          echo. | call BUILD_INSTALLER_WINDOWS.bat
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClipForgeStudioPro-Windows-Installer
+          path: ClipForgeStudioPro_Setup_1.0.exe
+          if-no-files-found: error
+      - name: Upload portable app
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClipForgeStudioPro-Windows-Portable
+          path: dist/ClipForgeStudioPro/
+          if-no-files-found: error
 
