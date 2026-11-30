@@ -6,7 +6,10 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
     QListWidget, QListWidgetItem, QFileDialog, QSplitter, QGraphicsView, QGraphicsScene,
     QGraphicsRectItem, QGraphicsTextItem, QLabel, QSlider, QSpinBox, QDoubleSpinBox,
     QLineEdit, QComboBox, QMessageBox, QDockWidget, QFormLayout, QTextEdit, QDialog, QDialogButtonBox,
-    QProgressBar, QInputDialog, QCheckBox, QShortcut)
+    QProgressBar, QInputDialog, QCheckBox, 
+from PySide6.QtWidgets import QApplication, QMainWindow
+from PySide6.QtGui import QShortcut
+)
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from PySide6.QtMultimediaWidgets import QVideoWidget
 
