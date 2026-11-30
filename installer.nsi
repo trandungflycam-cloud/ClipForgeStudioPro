@@ -1,7 +1,7 @@
 Unicode True
 !include "MUI2.nsh"
-Name "ClipForge Studio Pro 1.0"
-OutFile "ClipForgeStudioPro_Setup_1.0.exe"
+Name "ClipForge Studio Pro 1.5"
+OutFile "ClipForgeStudioPro_Setup_1.5.exe"
 InstallDir "$LOCALAPPDATA\Programs\ClipForgeStudioPro"
 RequestExecutionLevel user
 Icon "assets\clipforge.ico"
@@ -20,7 +20,7 @@ Section "Install"
   CreateDirectory "$SMPROGRAMS\ClipForge Studio Pro"
   CreateShortcut "$SMPROGRAMS\ClipForge Studio Pro\ClipForge Studio Pro.lnk" "$INSTDIR\ClipForgeStudioPro.exe" "" "$INSTDIR\ClipForgeStudioPro.exe" 0
   CreateShortcut "$DESKTOP\ClipForge Studio Pro.lnk" "$INSTDIR\ClipForgeStudioPro.exe" "" "$INSTDIR\ClipForgeStudioPro.exe" 0
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ClipForgeStudioPro" "DisplayName" "ClipForge Studio Pro 1.0"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ClipForgeStudioPro" "DisplayName" "ClipForge Studio Pro 1.5"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ClipForgeStudioPro" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ClipForgeStudioPro" "DisplayIcon" "$INSTDIR\ClipForgeStudioPro.exe"
 SectionEnd

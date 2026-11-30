@@ -1,23 +1,7 @@
-# Upload source to GitHub
-
-1. Create a new **empty** GitHub repository (do not initialize with README).
-2. Extract `ClipForgeStudio_GitHub_Source.zip`.
-3. Open a terminal in the extracted folder (where `main.py` and `.github` live).
-4. Run:
-
-```bash
-git init
-git branch -M main
-git add .
-git commit -m "Initial ClipForge Studio Pro source"
-git remote add origin https://github.com/YOUR_USERNAME/ClipForgeStudio.git
-git push -u origin main
-```
-
-Alternatively use GitHub's **Add file > Upload files**, uploading the extracted folder's **contents** (including `.github/workflows/windows-installer.yml`) to the repository root. Some browsers hide dot-folders; Git is more reliable.
-
-## Build installer on GitHub
-
-Open repository > Actions > Build Windows Installer > Run workflow. After the build succeeds, download `ClipForgeStudioPro-Windows-Installer` from the workflow run's Artifacts section. The build requires GitHub-hosted Windows runner access and may fail due to package/toolchain incompatibilities. The resulting installer is unsigned. See README.md for functionality and limitations.
-
-**Do not upload API keys, personal video files, or model weights to the repository.**
+# Cập nhật repository ClipForgeStudioPro đang có
+1. Giải nén ZIP. Mở https://github.com/trandungflycam-cloud/ClipForgeStudioPro/upload/main khi đăng nhập tài khoản có quyền sửa.
+2. Tại gốc repo, tải lên toàn bộ file ở gốc ZIP: main.py, resolve_ui.py, studio_ui.py, ui_media.py, test_ui.py, test_ui_media.py, advanced.py, local_tools.py, test_render.py, test_advanced.py, requirements.txt, requirements-ai.txt, requirements-vision.txt, installer.nsi, BUILD_PORTABLE_WINDOWS.bat, BUILD_INSTALLER_WINDOWS.bat, BUILD_EXE_WINDOWS.bat, START_WINDOWS.bat, README.md, README_1.3.md, README_1.4.md, GITHUB_UPLOAD.md. Đảm bảo `advanced.py` và `local_tools.py` cùng cấp main.py. Commit trực tiếp vào main. Không tải ZIP nguyên khối.
+3. Giữ hoặc tải đúng assets/clipforge.ico và assets/clipforge.png (không đặt ở gốc). Script có fallback từ gốc nếu cần.
+4. Mở https://github.com/trandungflycam-cloud/ClipForgeStudioPro/blob/main/.github/workflows/windows-installer.yml. Nhấn bút chì, thay TOÀN BỘ nội dung bằng file cùng tên trong ZIP (thư mục .github/workflows). Tắt dịch tự động của trình duyệt. Commit vào main với thông báo Update ClipForge Studio Pro 1.5.
+5. Actions > Build Windows Installer. Workflow tự chạy sau commit; kiểm tra lần chạy mới nhất sau khi đã thay toàn bộ tệp. Nếu cần Run workflow > main. Khi xanh, Summary > Artifacts > ClipForgeStudioPro-Windows-Installer, giải nén lấy ClipForgeStudioPro_Setup_1.5.exe. Không dùng artifact cũ.
+6. Cài thử trên một máy, kiểm tra mở chương trình, nhập clip, timeline, xem trước, xuất thử và các menu Color/Fusion/Fairlight/Deliver. Nếu lỗi, gửi log bước đỏ. Chưa kiểm thử Windows tại đây. Giữ bản sao dự án trước nâng cấp. AI vision cần cài Python/thư viện riêng theo README.

@@ -1,37 +1,21 @@
-# ClipForge Studio Pro 1.0 — Windows distribution source
+# ClipForge Studio Pro 1.5 — Không gian hậu kỳ
+Bản thử nghiệm cập nhật UI từ 1.4. Lấy cảm hứng từ cách phân trang của DaVinci Resolve, giữ tên và icon ClipForge, không dùng mã nguồn/nhãn hiệu của Blackmagic.
 
-**This archive is NOT a precompiled Windows EXE.** It includes the editor source, branded PNG/ICO, and Windows scripts to create a portable EXE folder or an NSIS installer. The scripts must run on Windows, with Python 3.11+, FFmpeg/ffprobe, and (for the installer) NSIS installed on the BUILD machine. Target machines do not need Python or a separate FFmpeg installation when the portable build succeeds.
+## Giao diện
+- Media: thư viện, nguồn phát độc lập, ẩn timeline để duyệt tệp. Nhấp đúp phát nguồn; nút Thêm vào timeline hoặc kéo thả trên Edit/Cut để chèn.
+- Cut: tổng quan toàn bộ timeline (đọc, nhấp/kéo để tua) ở trên timeline chi tiết có thể chỉnh sửa; không phải hai timeline chỉnh sửa độc lập. Bảng thuộc tính mặc định ẩn.
+- Edit (mặc định): Media Pool bên trái, hai viewer Source và Timeline, bảng thuộc tính bên phải, timeline dưới. Source phát tệp riêng biệt; Timeline vẫn xem clip nguồn hoặc video preview đã dựng. Các nút Thư viện, Hai màn hình, Thuộc tính cho phép ẩn/hiện bảng. Kéo vách ngăn để thay đổi kích thước.
+- Fusion: các công cụ mặt nạ, chroma key, tracking, keyframe, nội suy; bảng dưới. Chưa có đồ thị node/3D.
+- Color: ba bánh xe RGB độc lập vùng tối/trung gian/sáng, đường cong RGB, gamma, scope tĩnh. Chọn clip, điều chỉnh và nhấn Áp dụng; dựng lại preview để xem. Các nhãn Lift/Gamma/Gain mô tả vùng ảnh chứ không phải thuật toán màu độc quyền.
+- Fairlight: mixer 4 rãnh và công cụ EQ, ducking, chuẩn hóa âm lượng, bộ lọc tiếng ồn. Không có meter thời gian thực.
+- Deliver: cấu hình xuất riêng bên trái (độ phân giải, FPS, chất lượng, encoder); xuất MP4, đoạn chọn, nhiều tỷ lệ. Nút Thiết lập xuất phim mở trang Deliver.
+- AI Studio: công cụ AI đã có từ 1.4; thư viện/model local tùy chọn, AI online cần Internet/API key. Xem README_1.3.md và README_1.4.md.
 
-## Build and install on multiple Windows PCs
+## Kiểm tra
+- Tất cả file Python đã qua py_compile; test_ui_media.py thành công (5 thumbnail, peak âm thanh).
+- So sánh AST xác nhận ExportThread và SubtitleThread không thay đổi so với 1.4; advanced.py, local_tools.py, ui_media.py giữ nguyên byte. Không tuyên bố đã kiểm tra lại kết xuất mọi hiệu ứng.
+- Không có PySide6 tại môi trường xây dựng; chưa chạy giao diện và chưa tạo EXE Windows. GitHub Actions chạy test UI 8 trang, player nguồn, ẩn hiện bảng, RGB, mixer và render trước khi đóng gói. Khi test UI chạy thành công, mục Artifacts có thêm ClipForgeStudioPro-UI-Screenshots (ảnh chụp widget thực tế trên runner, không phải mô phỏng; hình video có thể đen do offscreen).
+- Không có preview GPU realtime, hệ thống node, 3D hay đủ các công cụ thương mại Resolve. Giữ định dạng dự án cũ, nên sao lưu trước khi mở.
 
-1. Extract this archive on a Windows 10/11 64-bit build PC.
-2. Install Python 3.11+, FFmpeg + ffprobe (in PATH), and NSIS for the installer.
-3. Run `BUILD_INSTALLER_WINDOWS.bat` (or `BUILD_PORTABLE_WINDOWS.bat` to create a portable EXE folder).
-4. Copy the resulting `ClipForgeStudioPro_Setup_1.0.exe` to target PCs and run it, or copy the **entire** `dist/ClipForgeStudioPro` folder for the portable version.
-5. If Windows SmartScreen warns about an unknown publisher, the installer is unsigned. Do not bypass organizational security policy; production distribution should use code signing.
-
-## Editing features
-
-- Four draggable tracks, split, trim via properties, text, volume, fades, undo, project save/open.
-- Source preview immediately; whole timeline preview uses a temporary FFmpeg render (NOT real-time compositing).
-- 720p/1080p/4K, 16:9/9:16/1:1, FPS/quality controls.
-- Color grading presets, simple zoom/pan motion presets, SRT export.
-- CPU H.264 encoder or optional NVIDIA NVENC / Intel QSV / AMD AMF hardware encoders (only if available and supported by FFmpeg; no automatic fallback).
-- Local optional `faster-whisper` subtitles (install AI requirements on build PC and adjust packaging if you want this inside the EXE); online OpenAI-compatible chat endpoint with user's API key.
-
-## Important limitations
-
-This is an experimental editor, **not feature-parity with CapCut**. No genuine realtime GPU compositor, arbitrary keyframe curves, 3D transitions, AI background removal, or full local AI models bundled. Crossfades are simple per-clip fade overlays. Source files must remain at their original paths for saved projects. AI subtitles may require an additional model download and are not guaranteed to work in the default EXE. Windows runtime, GPU drivers, NSIS installation, and codec compatibility have **not** been tested in this environment. Test with short projects before deployment.
-
-## Source launch
-
-Run `START_WINDOWS.bat` on a Windows PC with Python and FFmpeg installed. The included `BUILD_EXE_WINDOWS.bat` is a legacy single-file build and does **not** bundle FFmpeg; use the new portable/installer scripts for deployment.
-
-## New in this source revision (1.0.1 experimental)
-
-- Per-clip Fade / Slide left / Slide right transition selector in the properties panel. Transitions are implemented as alpha and overlay motion in the FFmpeg export graph; they are **not** yet interactive realtime transitions. The Slide modes are experimental and should be tested with sample clips before use.
-- The timeline playhead follows playback when viewing a rendered timeline preview.
-- Undo now records clip drag positions before dragging.
-- Added `.github/workflows/windows-installer.yml` to request a Windows GitHub Actions build without installing the build toolchain locally. To use it, upload this folder to a GitHub repository, enable Actions, choose **Build Windows Installer**, click **Run workflow**, and download the resulting artifact after a successful run. A Windows runner and third-party package downloads are required; success is not guaranteed until the workflow runs.
-
-**No Windows executable has been generated or tested in this environment.** The default packaged EXE does not include optional AI model weights. The icon and installer are unsigned.
+## Đóng gói
+Xem GITHUB_UPLOAD.md. Tên dự kiến ClipForgeStudioPro_Setup_1.5.exe. Test trên một máy Windows trước khi cài nhiều máy.
