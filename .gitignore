@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+build/
+dist/
+*.spec
+*.log
+.env
+.env.*
+!.env.example
+*.clipforge.tmp
+ClipForgeStudioPro_Setup_*.exe
