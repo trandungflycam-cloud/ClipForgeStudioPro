@@ -1,14 +1,13 @@
 import sys, json, os, subprocess, shutil, uuid, math, urllib.request, tempfile
 from pathlib import Path
 from PySide6.QtCore import Qt, QUrl, QRectF, Signal, QThread, QTimer
-from PySide6.QtGui import QAction, QColor, QBrush, QPen, QPainter, QFont, QKeySequence, QIcon
-from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
+from PySide6.QtGui import QAction, QColor, QBrush, QPen, QPainter, QFont, QKeySequence, QIcon, QShortcut
+from PySide6.QtWidgets import (
+    QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
     QListWidget, QListWidgetItem, QFileDialog, QSplitter, QGraphicsView, QGraphicsScene,
     QGraphicsRectItem, QGraphicsTextItem, QLabel, QSlider, QSpinBox, QDoubleSpinBox,
-    QLineEdit, QComboBox, QMessageBox, QDockWidget, QFormLayout, QTextEdit, QDialog, QDialogButtonBox,
-    QProgressBar, QInputDialog, QCheckBox, 
-from PySide6.QtWidgets import QApplication, QMainWindow
-from PySide6.QtGui import QShortcut
+    QLineEdit, QComboBox, QMessageBox, QDockWidget, QFormLayout, QTextEdit,
+    QDialog, QDialogButtonBox, QProgressBar, QInputDialog, QCheckBox
 )
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from PySide6.QtMultimediaWidgets import QVideoWidget
