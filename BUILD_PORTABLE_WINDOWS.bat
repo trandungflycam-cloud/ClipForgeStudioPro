@@ -8,7 +8,7 @@ py -m pip install -r requirements.txt pyinstaller || (pause & exit /b 1)
 if not exist bin mkdir bin
 for /f "delims=" %%i in ('where ffmpeg') do if not exist "bin\ffmpeg.exe" copy /y "%%i" "bin\ffmpeg.exe" >nul
 for /f "delims=" %%i in ('where ffprobe') do if not exist "bin\ffprobe.exe" copy /y "%%i" "bin\ffprobe.exe" >nul
-py -m PyInstaller --noconfirm --clean --windowed --onedir --name ClipForgeStudioPro --icon assets\clipforge.ico ----add-data "clipforge.ico;assets" --add-data "assets\clipforge.png;assets" --add-binary "bin\ffmpeg.exe;bin" --add-binary "bin\ffprobe.exe;bin" main.py
+py -m PyInstaller --noconfirm --clean --windowed --onedir --name ClipForgeStudioPro --icon assets\clipforge.ico --add-data "clipforge.ico;assets" --add-data "assets\clipforge.png;assets" --add-binary "bin\ffmpeg.exe;bin" --add-binary "bin\ffprobe.exe;bin" main.py
 if errorlevel 1 (echo Build failed & pause & exit /b 1)
 echo.
 echo READY: dist\ClipForgeStudioPro\--icon clipforge.ico
