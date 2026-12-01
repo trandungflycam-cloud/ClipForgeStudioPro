@@ -1,33 +1,117 @@
 name: Build Windows Installer
+
 on:
   workflow_dispatch:
   push:
     branches: [main]
+
+permissions:
+  contents: read
+
 jobs:
   windows-installer:
     runs-on: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        shell: pwsh
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install FFmpeg and NSIS
-        shell: pwsh
+          architecture: x64
+
+      - name: Verify source files and icons
+        run: |
+          python --version
+          Get-ChildItem -Name
+          foreach ($file in @('main.py','advanced.py','local_tools.py','resolve_ui.py','studio_ui.py','ui_media.py','test_ui.py','test_ui_media.py','test_render.py','test_advanced.py','installer.nsi')) {
+            if (-not (Test-Path $file -PathType Leaf)) { throw "Missing source file: $file" }
+          }
+          New-Item -ItemType Directory -Force assets | Out-Null
+          foreach ($name in @('clipforge.ico','clipforge.png')) {
+            if (-not (Test-Path "assets/$name") -and (Test-Path $name)) { Copy-Item $name "assets/$name" -Force }
+            if (-not (Test-Path "assets/$name" -PathType Leaf)) { throw "Missing icon: assets/$name" }
+            Get-Item "assets/$name" | Select-Object Name,Length
+          }
+          python -m py_compile main.py advanced.py local_tools.py resolve_ui.py studio_ui.py ui_media.py test_ui.py test_ui_media.py test_render.py test_advanced.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install -r requirements.txt pyinstaller
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m PyInstaller --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install and verify FFmpeg and NSIS
         run: |
           choco install ffmpeg nsis -y --no-progress
-          $env:Path += ';C:\ProgramData\chocolatey\bin'
-          ffmpeg -version
-          & 'C:\Program Files (x86)\NSIS\makensis.exe' /VERSION
-      - name: Build portable app and installer
-        shell: cmd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force bin | Out-Null
+          foreach ($name in @('ffmpeg.exe','ffprobe.exe')) {
+            $actual = Get-ChildItem "$env:ChocolateyInstall/lib/ffmpeg" -Recurse -File -Filter $name -ErrorAction SilentlyContinue | Where-Object Length -gt 1MB | Select-Object -First 1
+            if (-not $actual) { throw "Actual FFmpeg binary not found: $name (Chocolatey shims cannot be bundled)" }
+            Copy-Item $actual.FullName "bin/$name" -Force
+            Write-Host "Using $($actual.FullName)"
+            & "./bin/$name" -version
+            if ($LASTEXITCODE -ne 0) { throw "$name failed with exit code $LASTEXITCODE" }
+          }
+          (Resolve-Path bin).Path | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $nsis = @("${env:ProgramFiles(x86)}/NSIS/makensis.exe", "$env:ProgramFiles/NSIS/makensis.exe") | Where-Object { Test-Path $_ -PathType Leaf } | Select-Object -First 1
+          if (-not $nsis) { throw 'NSIS makensis.exe not found' }
+          "NSIS_EXE=$nsis" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Check source startup
         run: |
-          echo. | call BUILD_INSTALLER_WINDOWS.bat
+          python main.py --smoke-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Test interface and capture screenshots
+        env:
+          CLIPFORGE_UI_SCREENSHOTS: ui-screenshots
+        run: |
+          python test_ui_media.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python test_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Test FFmpeg render and chroma key
+        run: python test_render.py
+
+      - name: Test advanced render and scopes
+        run: python test_advanced.py
+
+      - name: Build portable EXE with PyInstaller
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ClipForgeStudioPro --icon assets/clipforge.ico --add-data 'assets/clipforge.ico;assets' --add-data 'assets/clipforge.png;assets' --add-data 'local_tools.py;.' --add-binary 'bin/ffmpeg.exe;bin' --add-binary 'bin/ffprobe.exe;bin' main.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path 'dist/ClipForgeStudioPro/ClipForgeStudioPro.exe')) { throw 'PyInstaller did not produce EXE' }
+
+      - name: Check packaged app startup
+        run: |
+          $p = Start-Process -FilePath 'dist/ClipForgeStudioPro/ClipForgeStudioPro.exe' -ArgumentList '--smoke-test' -PassThru
+          if (-not $p.WaitForExit(30000)) { $p.Kill(); throw 'Packaged app startup timed out' }
+          if ($p.ExitCode -ne 0) { throw "Packaged app exited with $($p.ExitCode)" }
+          & './dist/ClipForgeStudioPro/_internal/bin/ffmpeg.exe' -version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build NSIS installer
+        run: |
+          & $env:NSIS_EXE installer.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path 'ClipForgeStudioPro_Setup_1.5.exe')) { throw 'Expected installer not found. Check installer.nsi version.' }
+
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
           name: ClipForgeStudioPro-Windows-Installer
-          path: ClipForgeStudioPro_Setup_1.0.exe
+          path: ClipForgeStudioPro_Setup_1.5.exe
           if-no-files-found: error
+
       - name: Upload portable app
         uses: actions/upload-artifact@v4
         with:
@@ -35,3 +119,10 @@ jobs:
           path: dist/ClipForgeStudioPro/
           if-no-files-found: error
 
+      - name: Upload actual workspace screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClipForgeStudioPro-UI-Screenshots
+          path: ui-screenshots/*.png
+          if-no-files-found: ignore
