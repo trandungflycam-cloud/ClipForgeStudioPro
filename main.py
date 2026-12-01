@@ -282,7 +282,7 @@ class ExportThread(QThread):
         if audios:filters.append(''.join(audios)+f'amix=inputs={len(audios)}:duration=longest:dropout_transition=0:normalize=0,alimiter=limit=0.95{master}[aout]')
         if not filters:filters.append('[0:v]null[baseout]');last='baseout'
         graphfile=self.text_dir/'render.ffgraph';graphfile.write_text(';'.join(filters),encoding='utf-8')
-        args+=['-filter_complex_script',str(graphfile),'-map',f'[{last}]']
+        args+=['-/filter_complex',str(graphfile),'-map',f'[{last}]']
         if audios:args+=['-map','[aout]','-c:a','aac','-b:a','192k']
         else:args+=['-an']
         codec={'NVIDIA NVENC':'h264_nvenc','Intel QSV':'h264_qsv','AMD AMF':'h264_amf'}.get(encoder,'libx264')
