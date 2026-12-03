@@ -1,6 +1,7 @@
 import sys, json, os, subprocess, shutil, uuid, math, urllib.request, tempfile
 from pathlib import Path
 from studio_ui import EffectLibrary, MediaAnalysis, ColorPanel, MixerPanel, EFFECTS, MIME
+from shortcuts_ui import ShortcutManager
 from resolve_ui import SourceViewer, TimelineOverview, RESOLVE_STYLE, PAGE_PROFILES
 from PySide6.QtWidgets import QButtonGroup
 from advanced import color_filters, mask_filter, parse_keyframes, keyframe_expression, audio_filters, clamp, film_filters, slice_keys
@@ -312,7 +313,7 @@ class AIWindow(QDialog):
 
 class Editor(QMainWindow):
     def __init__(self):
-        super().__init__();self.setWindowTitle('ClipForge Studio Pro 1.5 — Trình chỉnh sửa video');self.setWindowIcon(QIcon(str(Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))/'assets'/'clipforge.ico')));self.resize(1450,850)
+        super().__init__();self.setWindowTitle('ClipForge Studio Pro 1.5.1 — Trình chỉnh sửa video');self.setWindowIcon(QIcon(str(Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))/'assets'/'clipforge.ico')));self.resize(1450,850)
         self.clips=[];self.media=[];self.selected=None;self.playhead=0;self.project_path=None;self.preview_file=None;self.undo_stack=[];self.preview_active=False
         self.player=QMediaPlayer(self);self.audio=QAudioOutput(self);self.player.setAudioOutput(self.audio)
         self.build();self.refresh()
@@ -325,7 +326,7 @@ class Editor(QMainWindow):
             return b
         def spin(lo,hi,val,step=1):
             w=QDoubleSpinBox();w.setRange(lo,hi);w.setDecimals(2);w.setSingleStep(step);w.setValue(val);return w
-        self.setWindowTitle('ClipForge Studio Pro 1.5 | Không gian hậu kỳ')
+        self.setWindowTitle('ClipForge Studio Pro 1.5.1 | Không gian hậu kỳ')
         menu=self.menuBar();file=menu.addMenu('Tệp');edit=menu.addMenu('Chỉnh sửa');tools=menu.addMenu('Công cụ')
         for m,entries in [(file,[('Dự án mới',self.new_project),('Mở dự án',self.open_project),('Lưu dự án',self.save),('Xuất video',self.export),('Xuất SRT',self.export_srt)]),(edit,[('Hoàn tác',self.undo),('Làm lại',self.redo),('Nhân bản',self.duplicate),('Cắt',self.split),('Xóa',self.delete_clip),('Xóa và dồn khoảng trống',self.ripple_delete),('Đảo ngược đoạn',self.reverse_clip),('Tách âm thanh',self.detach_audio),('Tìm cảnh và cắt tự động',self.detect_scenes),('Liên kết lại tệp nguồn',self.relink_media)]),(tools,[('Trợ lý AI',self.ai),('Phụ đề tự động',self.subtitles),('Nhập phụ đề SRT',self.import_srt),('Chỉnh màu / LUT',self.advanced_video),('Tách phông xanh / hiệu ứng',self.advanced_video),('Xử lý âm thanh',self.advanced_audio),('Chuẩn hóa âm lượng xuất',self.master_audio),('Xuất nhiều cấu hình',self.batch_export)])]:
             for label,fn in entries:m.addAction(label,fn)
@@ -397,7 +398,6 @@ class Editor(QMainWindow):
         self.encoder=QComboBox();self.encoder.addItems(['CPU (H.264)','NVIDIA NVENC','Intel QSV','AMD AMF']);ex.addRow('Mã hóa',self.encoder)
         self.deliver_layout.insertWidget(0,self.export_panel)
         button('Thiết lập xuất phim',lambda:self.switch_workspace(6),panelbar)
-        for key,fn in [('Ctrl+S',self.save),('Ctrl+Z',self.undo),('Ctrl+Y',self.redo),('Ctrl+O',self.open_project),('Ctrl+B',self.split),('Ctrl+D',self.duplicate)]:QShortcut(QKeySequence(key),self,activated=fn)
         # Bottom page navigation: Media, Cut, Edit, Fusion, Color, Fairlight, Deliver + AI.
         nav=QHBoxLayout();nav.setSpacing(1);layout.addLayout(nav);self.workspaces=QButtonGroup(self);self.workspaces.setExclusive(True)
         icons=[QStyle.StandardPixmap.SP_DirIcon,QStyle.StandardPixmap.SP_ArrowForward,QStyle.StandardPixmap.SP_FileDialogDetailedView,QStyle.StandardPixmap.SP_DesktopIcon,QStyle.StandardPixmap.SP_DialogApplyButton,QStyle.StandardPixmap.SP_MediaVolume,QStyle.StandardPixmap.SP_DialogSaveButton,QStyle.StandardPixmap.SP_ComputerIcon]
@@ -405,6 +405,8 @@ class Editor(QMainWindow):
             b=QPushButton(title);b.setIcon(self.style().standardIcon(icon));b.setCheckable(True);b.setObjectName('workspace');self.workspaces.addButton(b,i);b.clicked.connect(lambda checked=False,i=i:self.switch_workspace(i));nav.addWidget(b,1)
         self.setStyleSheet(RESOLVE_STYLE)
         self.workspaces.button(2).setChecked(True);self.switch_workspace(2)
+        self.shortcut_manager=ShortcutManager(self)
+        settings_menu=menu.addMenu('Cài đặt');settings_menu.addAction('Tùy chỉnh phím tắt (Ctrl+Alt+K)',self.shortcut_manager.open)
     def load_source(self,row,play=False):
         if not hasattr(self,'source_view'):return
         if 0<=row<len(self.media):
@@ -417,6 +419,7 @@ class Editor(QMainWindow):
         if not checked:self.source_view.player.pause()
     def toggle_inspector(self,checked):self.inspector.setVisible(checked)
     def switch_workspace(self,i):
+        if hasattr(self,"shortcut_manager"):self.shortcut_manager.stop_reverse()
         title,lib,tab,pool,source,where,timeline=PAGE_PROFILES[i]
         self.workspaces.button(i).setChecked(True);self.page_title.setText(title.upper())
         # Reparent only the shared inspector, preserving all controls and clip state.
@@ -466,6 +469,7 @@ class Editor(QMainWindow):
         if job:job.deleteLater()
         self.start_analysis()
     def new_project(self):
+        if hasattr(self,"shortcut_manager"):self.shortcut_manager.stop_reverse()
         if self.clips and QMessageBox.question(self,'Dự án mới','Bỏ dự án đang mở? Hãy lưu trước nếu cần.')!=QMessageBox.StandardButton.Yes:return
         self.player.stop();self.preview_active=False;self.normalize_audio=False;self.track_gains=[1.,1.,1.,1.];self.duck_music=False;self.clips=[];self.media=[];self.selected=None;self.playhead=0;self.project_path=None;self.undo_stack=[];self.redo_stack=[];self.bin.clear();self.project_label.setText('Dự án chưa đặt tên');self.refresh()
     def snap(self,start,clip):
@@ -473,6 +477,7 @@ class Editor(QMainWindow):
         ends=[0,self.playhead]+[v for c in self.clips if c is not clip and c.get('track')==clip.get('track') for v in (c['start'],c['start']+c['duration'])]
         near=min(ends,key=lambda v:abs(v-start));return round(near if abs(near-start)<8/SCALE else start,3)
     def seek_timeline(self,sec):
+        if hasattr(self,"shortcut_manager"):self.shortcut_manager.stop_reverse()
         self.playhead=max(0,sec);self.timeline.update_marker();self.overview.update();self.time_label.setText(f'{int(sec)//60:02}:{sec%60:05.2f}')
         if self.preview_active:self.player.setPosition(int(sec*1000))
         else:
@@ -531,6 +536,7 @@ class Editor(QMainWindow):
         value,ok=QInputDialog.getText(self,'Thêm văn bản','Nội dung văn bản:')
         if ok and value:self.snapshot();c={'id':uuid.uuid4().hex,'type':'text','text':value,'start':self.playhead,'in':0.,'duration':4.,'track':3,'fade':0.,'volume':0.};self.clips.append(c);self.select_clip(c);self.refresh()
     def select_clip(self,c):
+        if hasattr(self,"shortcut_manager"):self.shortcut_manager.stop_reverse()
         self.selected=c
         if hasattr(self,'color_panel'):self.color_panel.load(c)
         for key,w,default in self.properties:w.setValue(float(c.get(key,default)))
@@ -567,6 +573,7 @@ class Editor(QMainWindow):
     def delete_clip(self):
         if self.selected:self.snapshot();self.clips=[c for c in self.clips if c['id']!=self.selected['id']];self.selected=None;self.refresh()
     def toggle(self):
+        if hasattr(self,'shortcut_manager'):self.shortcut_manager.stop_reverse()
         if hasattr(self,'source_view'):self.source_view.player.pause()
         if self.player.playbackState()==QMediaPlayer.PlaybackState.PlayingState:self.player.pause()
         else:self.player.play()
@@ -608,6 +615,7 @@ class Editor(QMainWindow):
         global SCALE
         SCALE=float(value);self.refresh()
     def preview_timeline(self):
+        if hasattr(self,"shortcut_manager"):self.shortcut_manager.stop_reverse()
         if not self.clips:return
         if getattr(self,'preview_worker',None) is not None and self.preview_worker.isRunning():return
         if not shutil.which('ffmpeg') and not Path(binary('ffmpeg')).is_file():
@@ -668,6 +676,7 @@ class Editor(QMainWindow):
         Path(path).write_text('\n\n'.join(f'{i}\n{ts(c["start"])} --> {ts(c["start"]+c["duration"])}\n{c.get("text","")}' for i,c in enumerate(captions,1)),encoding='utf-8-sig')
         self.statusBar().showMessage('Đã xuất SRT: '+path)
     def closeEvent(self,event):
+        if hasattr(self,'shortcut_manager'):self.shortcut_manager.stop_reverse()
         active=[getattr(self,n,None) for n in ('worker','preview_worker','stt_worker','media_worker','analysis_job')]
         if any(w is not None and w.isRunning() for w in active):
             QMessageBox.information(self,'Đang xử lý video','Vui lòng chờ xuất video, xem trước hoặc nhận dạng giọng nói hoàn tất trước khi đóng.')
